@@ -15,6 +15,7 @@ include(cmake/sanitizers.cmake)
 include(cmake/libs_dependencies.cmake)
 
 if(LIBOTA_ENABLE_TESTS)
+  set(CMAKE_BUILD_TYPE "Debug" CACHE STRING "" FORCE)
   if(LIBOTA_IS_TOP_LEVEL)
     include(cmake/fixtures.cmake)
     include(cmake/libs_cpputest.cmake)
