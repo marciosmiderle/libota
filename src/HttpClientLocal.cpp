@@ -226,6 +226,13 @@ int HttpClientLocal::sendRequest(const HttpRequest& request) {
     http.addHeader(hv.first, hv.second);
   }
 
+  const size_t chs = request.expectedHeadersInResponse.size();
+  const char* ch[chs];
+  for (int i = 0; i < chs; i++) {
+    ch[i] = request.expectedHeadersInResponse[i].c_str();
+  }
+  http.collectHeaders(ch, chs);
+
   return http.sendRequest(request.method.c_str(), request.content);
 }
 

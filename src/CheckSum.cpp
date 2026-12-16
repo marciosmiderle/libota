@@ -33,7 +33,7 @@ String CheckSum::getDigest() {
   return actual;
 }
 
-bool CheckSum::parseHash(String& body) {
+bool CheckSum::parseHash(const String& body) {
   if (!parseHashBody(body)) {
     return false;
   }

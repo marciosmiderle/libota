@@ -14,7 +14,7 @@ void HttpTestServer::start() {
 
   using namespace httplib;
 
-  server.set_logger([](const Request& req, const Response& res) {
+  hlsvr.set_logger([](const Request& req, const Response& res) {
     std::cout << "[HttpTestServer] " << req.method << " " << req.path
               << " -> Status: " << res.status << std::endl;
   });
@@ -65,21 +65,21 @@ void HttpTestServer::start() {
     res.set_content("<html><body><h1>404 Not Found</h1></body></html>", "text/html");
   };
 
-  server.Get(R"(.*)", handler);
-  server.Post(R"(.*)", handler);
+  hlsvr.Get(R"(.*)", handler);
+  hlsvr.Post(R"(.*)", handler);
 
-  if (!server.set_mount_point("/", ROOT_DIR)) {
+  if (!hlsvr.set_mount_point("/", ROOT_DIR)) {
     std::clog << "[HttpTestServer] AVISO: Pasta (" << ROOT_DIR << ") indisponível." << std::endl;
   }
   std::clog << "[HttpTestServer] Serving dir (" << ROOT_DIR << ")" << std::endl;
 
   th = std::thread([this] { serve(); });
-  server.wait_until_ready();
+  hlsvr.wait_until_ready();
 }
 
 void HttpTestServer::stop() {
   stopped = true;
-  server.stop();
+  hlsvr.stop();
   join();
 }
 
@@ -102,7 +102,7 @@ std::string HttpTestServer::nokResponse400() {
 }
 
 void HttpTestServer::serve() {
-  if (!server.listen("127.0.0.1", PORT)) {
+  if (!hlsvr.listen("127.0.0.1", PORT)) {
     std::cerr << "[HttpTestServer] ERRO CRÍTICO: Falha ao alocar a porta " << PORT << std::endl;
   }
 }

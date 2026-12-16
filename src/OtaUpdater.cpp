@@ -11,7 +11,7 @@ OtaUpdater::OtaUpdater(const int maxRetries,
                        const unsigned long retryTimeoutMs,
                        const unsigned long tryLaterTimeoutMs)
   : retry(maxRetries, retryTimeoutMs, tryLaterTimeoutMs, OTA), started(false),
-    http("localhost", 80, "/") {}
+    http("localhost", 80, "/"), checksumInXMD5Header(false) {}
 
 void OtaUpdater::start() {
   if (started) return;
@@ -42,6 +42,10 @@ bool OtaUpdater::getDownloadComplete() const {
   return downloadComplete;
 }
 
+void OtaUpdater::setChecksumInXMD5Header(const bool _checksumInXMD5Header) {
+  checksumInXMD5Header = _checksumInXMD5Header;
+}
+
 bool OtaUpdater::isUpdating() const {
   return state != State::Idle;
 }
@@ -63,7 +67,11 @@ bool OtaUpdater::startUpdate(const char* url) {
   downloaded = 0;
   retry.reset();
 
-  state = State::FetchingHash;
+  if (checksumInXMD5Header) {
+    state = State::Downloading;
+  } else {
+    state = State::FetchingHash;
+  }
   stepState = StepState::Starting;
   http.start();
   return true;
@@ -163,6 +171,9 @@ void OtaUpdater::stepDownload() {
   case StepState::Starting: {
     http.setHostPortEndpointFromUri(firmwareUrl);
     HttpRequest request("GET");
+    if (checksumInXMD5Header) {
+      request.addExpectedHeaderInResponse("X-MD5");
+    }
     http.send(request);
     downloadComplete = false;
     http.onData = [this](bool& isComplete) { isComplete = downloadComplete; };
@@ -180,6 +191,20 @@ void OtaUpdater::stepDownload() {
       stepState = StepState::Failed;
       break;
     }
+    if (checksumInXMD5Header) {
+      if (!http.getHTTPClient().hasHeader("X-MD5")) {
+        Log.println(OTA, "X-MD5 ausente");
+        stepState = StepState::Failed;
+        break;
+      }
+      const String md5 = http.getHTTPClient().header("X-MD5");
+      if(!sum.parseHash(md5)) {
+        Log.println(OTA, "X-MD5 header com hash invalido");
+        stepState = StepState::Failed;
+        break;
+      }
+    }
+
     if (!Update.begin(http.getContentLength(), U_FLASH)) {
       Log.println(OTA, "Update.begin falhou");
       Update.printError(Log);

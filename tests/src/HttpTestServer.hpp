@@ -4,11 +4,12 @@
 #include <httplib.h>
 
 class HttpTestServer {
-  httplib::Server server;
   bool stopped = false;
   std::thread th;
 
 public:
+  httplib::Server hlsvr;
+
   std::string ROOT_DIR = "WWW_DIR";
   int         PORT     = 8080;
 

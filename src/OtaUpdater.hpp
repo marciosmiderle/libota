@@ -38,6 +38,8 @@ public:
   StepState getStepState() const;
   bool getDownloadComplete() const;
 
+  void setChecksumInXMD5Header(const bool _checksumInXMD5Header);
+
 private:
   bool isUpdating() const;
   float getProgress() const;
@@ -53,6 +55,7 @@ private:
   HttpClientLocal http;
   State state = State::Idle;
   StepState stepState = StepState::Idle;
+  bool checksumInXMD5Header;
   CheckSum sum;
 
   String firmwareUrl;

@@ -14,7 +14,7 @@ public:
   void begin();
   void add(const uint8_t* buf, const size_t n);
   String getDigest();
-  bool parseHash(String& body);
+  bool parseHash(const String& body);
   bool getUseSha256();
   const String getExpectedHash();
   bool parseHashBody(const String& body);

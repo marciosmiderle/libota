@@ -8,3 +8,7 @@ void HttpRequest::addHeader(const String& name, const String& value) {
   headers[name] = value;
 }
 
+void HttpRequest::addExpectedHeaderInResponse(const String& name) {
+  expectedHeadersInResponse.push_back(name);
+}
+

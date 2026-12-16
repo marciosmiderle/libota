@@ -1,6 +1,6 @@
 #include "mocks/millis.h"
 
-#include "OtaUpdater.hpp"
+#include <OtaUpdater.hpp>
 #include "HttpTestServer.hpp"
 #include "util.hpp"
 
@@ -14,6 +14,8 @@ TEST_GROUP(OtaUpdater) {
   static const           int   PORT     = 8080;
   static constexpr const char* URI      = "/";
   static constexpr const char* firmwareUrl = "http://localhost:8080/tests/fixtures/firmware.bin";
+#define fwHash WWW_DIR"/tests/fixtures/firmware.bin.md5"
+  static constexpr const char* firmwareHashFile = fwHash;
 
   // millis() só anda com millis_forward().
   // Começamos em 10000 ("uptime") porque o RetryLogic zera lastAttemptMs para 0:
@@ -123,6 +125,49 @@ TEST(OtaUpdater, happy_path_states) {
   CHECK_TRUE(ota->getDownloadComplete());
 
   ota->update();
+  CHECK_EQUAL(State::Downloading, ota->getState());
+  CHECK_EQUAL(StepState::Starting, ota->getStepState());
+
+  ota->update();
+  CHECK_EQUAL(State::Downloading, ota->getState());
+  CHECK_EQUAL(StepState::Running, ota->getStepState());
+
+  CHECK_FALSE(ota->getDownloadComplete());
+  update_timed_until_ota_step_state_is(StepState::Running_2);
+  CHECK_EQUAL(State::Downloading, ota->getState());
+  CHECK_EQUAL(StepState::Running_2, ota->getStepState());
+
+  update_timed_until_ota_step_state_is(StepState::Finished);
+  CHECK_EQUAL(State::Downloading, ota->getState());
+  CHECK_EQUAL(StepState::Finished, ota->getStepState());
+  CHECK_TRUE(ota->getDownloadComplete());
+
+  ota->update();
+  CHECK_EQUAL(State::DownloadValidation, ota->getState());
+  CHECK_EQUAL(StepState::Starting, ota->getStepState());
+
+  ota->update();
+  CHECK_EQUAL(State::DownloadValidation, ota->getState());
+  CHECK_EQUAL(StepState::Finished, ota->getStepState());
+}
+
+TEST(OtaUpdater, happy_path_states_mds5_in_header) {
+  std::ifstream f(firmwareHashFile, std::ios::in | std::ios::binary);
+  std::string md5Content;
+  char c;
+  do {
+    c = f.get();
+    if (c == ' ') break;
+    md5Content += c;
+  } while(f.peek());
+
+  httplib::Headers dh = {{"X-MD5", md5Content}};
+  server.hlsvr.set_default_headers(dh);
+
+  ota->setChecksumInXMD5Header(true);
+  ota->start();
+
+  CHECK_TRUE(ota->startUpdate(firmwareUrl));
   CHECK_EQUAL(State::Downloading, ota->getState());
   CHECK_EQUAL(StepState::Starting, ota->getStepState());
 
